@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Cửa hàng đồ chơi</title><link rel="stylesheet" href="/shared/style.css"></head>
+<body><header id="nav"></header><main id="main"></main><div id="toast"></div>
+<script src="/shared/app.js"></script>
+<script>boot(async (user) => {
+  const input = h('input', { type: 'search', placeholder: 'Tìm sản phẩm theo tên...' });
+  const category = h('select', { 'aria-label': 'Danh mục' }, h('option', { value: '' }, 'Tất cả danh mục'));
+  const age = h('input', { maxlength: 50, placeholder: 'Độ tuổi', 'aria-label': 'Độ tuổi' });
+  const minPrice = h('input', { type: 'number', min: 0, placeholder: 'Giá thấp nhất', 'aria-label': 'Giá thấp nhất' });
+  const maxPrice = h('input', { type: 'number', min: 0, placeholder: 'Giá cao nhất', 'aria-label': 'Giá cao nhất' });
+  const grid = h('div', { class: 'grid' });
+  const filters = h('form', { class: 'bar shop-filters' }, input, category, age, minPrice, maxPrice,
+    h('button', { type: 'submit', class: 'btn' }, 'Lọc'));
+  $('#main').replaceChildren(filters, grid);
+  let lastRequest = 0;
+  async function load() {
+    const currentRequest = ++lastRequest;
+    const params = new URLSearchParams({ q: input.value.trim(), categoryId: category.value,
+      age: age.value.trim(), minPrice: minPrice.value, maxPrice: maxPrice.value });
+    const { products } = await api('GET', '/api/shop/products?' + params);
+    if (currentRequest !== lastRequest) return;
+    grid.replaceChildren(...(products.length ? products.map((p) => productCard(p, user)) : [h('p', {}, 'Không tìm thấy sản phẩm.')]));
+  }
+  let timer;
+  input.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(() => safe(load), 300); });
+  filters.addEventListener('submit', (event) => { event.preventDefault(); clearTimeout(timer); safe(load); });
+  await Promise.all([safe(load), safe(async () => {
+    const { categories } = await api('GET', '/api/shop/categories');
+    category.append(...categories.map((entry) => h('option', { value: entry.id }, entry.name)));
+  })]);
+});
+</script>
+</body></html>

@@ -1,0 +1,55 @@
+<a href="{{@root.adminBase}}/operations">Quản lý kho và khách hàng</a>
+<h1>Phiếu nhập hàng</h1>
+<form method="post" action="{{@root.adminBase}}/operations/receipts" id="receipt-form" class="panel">
+  <input type="hidden" name="ReceiptRequestKey" value="{{receiptRequestKey}}">
+  <label>Nhà cung cấp
+    <select name="SupplierID" required {{#unless suppliers}}disabled{{/unless}}>
+      {{#each suppliers}}
+        <option value="{{SupplierID}}">{{SupplierName}}</option>
+      {{else}}
+        <option value="">Chưa có nhà cung cấp đang hoạt động</option>
+      {{/each}}
+    </select>
+  </label>
+  {{#unless suppliers}}
+    <p>Thêm nhà cung cấp trong mục <a href="{{@root.adminBase}}/operations/suppliers">Nhà cung cấp</a> để lập phiếu nhập.</p>
+  {{/unless}}
+  <div id="lines">
+    <div class="receipt-line">
+      <select name="ProductID" aria-label="Sản phẩm" required>
+        {{#each products}}<option value="{{ProductID}}">{{ProductName}}</option>{{/each}}
+      </select>
+      <input name="Quantity" type="number" min="1" required placeholder="Số lượng" aria-label="Số lượng">
+      <input name="UnitCost" type="number" min="0" step="0.01" required placeholder="Đơn giá nhập" aria-label="Đơn giá nhập">
+      <button type="button" onclick="if(document.querySelectorAll('.receipt-line').length>1)this.parentElement.remove()">Xóa dòng</button>
+    </div>
+  </div>
+  <button type="button" onclick="document.getElementById('lines').append(document.querySelector('.receipt-line').cloneNode(true))">Thêm dòng</button>
+  <label>Ghi chú<input name="Note"></label>
+  <button type="submit" id="receive-stock" {{#unless suppliers}}disabled{{/unless}}>Lưu phiếu nhập</button>
+</form>
+<script>
+    const receiptForm = document.getElementById('receipt-form');
+    const receiveStock = document.getElementById('receive-stock');
+    const hasSuppliers = !receiveStock.disabled;
+    receiptForm.addEventListener('submit', event => {
+        if (receiveStock.disabled) {
+            event.preventDefault();
+            return;
+        }
+        receiveStock.disabled = true;
+    });
+    window.addEventListener('pageshow', () => { receiveStock.disabled = !hasSuppliers; });
+</script>
+<div class="table-wrap">
+  <table>
+    <thead><tr><th>Mã phiếu</th><th>Nhà cung cấp</th><th>Sản phẩm</th><th>Số lượng</th><th>Đơn giá nhập</th></tr></thead>
+    <tbody>
+      {{#each receipts}}
+        <tr><td>{{PurchaseReceiptID}}</td><td>{{SupplierName}}</td><td>{{ProductName}}</td><td>{{Quantity}}</td><td>{{currency UnitCost}}</td></tr>
+      {{else}}
+        <tr><td colspan="5" class="empty">Chưa có phiếu nhập hàng.</td></tr>
+      {{/each}}
+    </tbody>
+  </table>
+</div>

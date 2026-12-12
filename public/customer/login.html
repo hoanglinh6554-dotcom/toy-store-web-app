@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Đăng nhập</title><link rel="stylesheet" href="/shared/style.css"></head>
+<body><header id="nav"></header><main id="main"></main><div id="toast"></div>
+<script src="/shared/app.js"></script>
+<script>boot(async () => {
+  const u = h('input', { required: true, autocomplete: 'username' }), p = h('input', { type: 'password', required: true, autocomplete: 'current-password' });
+  const f = h('form', { class: 'panel narrow' }, h('h2', {}, 'Đăng nhập'), h('label', {}, 'Tên đăng nhập', u), h('label', {}, 'Mật khẩu', p),
+    h('button', { class: 'btn orange', type: 'submit' }, 'Đăng nhập'),
+    h('p', {}, 'Chưa có tài khoản? ', h('a', { href: '/customer/register.html' + location.search }, 'Đăng ký')));
+  f.addEventListener('submit', (e) => { e.preventDefault(); safe(async () => { await api('POST', '/api/auth/login', { username: u.value.trim(), password: p.value }); await afterAuth(); }); });
+  $('#main').replaceChildren(f);
+});
+</script>
+</body></html>

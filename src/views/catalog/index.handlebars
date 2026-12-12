@@ -1,0 +1,56 @@
+<h1>Danh mục & thương hiệu</h1>
+{{#if errors}}<div class="alert"><strong>Vui lòng kiểm tra:</strong>{{#each errors}}<p>{{this}}</p>{{/each}}</div>{{/if}}
+<div class="two-col">
+  <section class="panel">
+    {{#if editCategory}}
+      <h2>Sửa danh mục</h2>
+      <form method="POST" action="{{@root.adminBase}}/categories/categories/{{editCategory.CategoryID}}?_method=PUT">
+        <label>Tên danh mục <input name="name" required maxlength="100" value="{{editCategory.CategoryName}}"></label>
+        <label>Mô tả <textarea name="description" rows="2">{{editCategory.Description}}</textarea></label>
+        <button type="submit">Lưu thay đổi</button> <a class="button secondary" href="{{@root.adminBase}}/categories">Hủy</a>
+      </form>
+    {{else}}
+      <h2>Thêm danh mục</h2>
+      <form method="POST" action="{{@root.adminBase}}/categories/categories">
+        <label>Tên danh mục <input name="name" required maxlength="100"></label>
+        <label>Mô tả <textarea name="description" rows="2"></textarea></label>
+        <button type="submit">Thêm danh mục</button>
+      </form>
+    {{/if}}
+    <h3>Danh sách danh mục</h3>
+    {{#each categories}}
+      <div class="list-row"><span>{{CategoryName}}</span><span class="actions-inline">
+        <a href="{{@root.adminBase}}/categories/categories/{{CategoryID}}/edit">Sửa</a>
+        <form method="POST" action="{{@root.adminBase}}/categories/categories/{{CategoryID}}?_method=DELETE" onsubmit="return confirm('Ẩn danh mục này?')">
+          <button class="link danger" type="submit">Ẩn</button>
+        </form>
+      </span></div>
+    {{else}}<p>Chưa có danh mục.</p>{{/each}}
+  </section>
+  <section class="panel">
+    {{#if editBrand}}
+      <h2>Sửa thương hiệu</h2>
+      <form method="POST" action="{{@root.adminBase}}/categories/brands/{{editBrand.BrandID}}?_method=PUT">
+        <label>Tên thương hiệu <input name="name" required maxlength="100" value="{{editBrand.BrandName}}"></label>
+        <label>Mô tả <textarea name="description" rows="2">{{editBrand.Description}}</textarea></label>
+        <button type="submit">Lưu thay đổi</button> <a class="button secondary" href="{{@root.adminBase}}/categories">Hủy</a>
+      </form>
+    {{else}}
+      <h2>Thêm thương hiệu</h2>
+      <form method="POST" action="{{@root.adminBase}}/categories/brands">
+        <label>Tên thương hiệu <input name="name" required maxlength="100"></label>
+        <label>Mô tả <textarea name="description" rows="2"></textarea></label>
+        <button type="submit">Thêm thương hiệu</button>
+      </form>
+    {{/if}}
+    <h3>Danh sách thương hiệu</h3>
+    {{#each brands}}
+      <div class="list-row"><span>{{BrandName}}</span><span class="actions-inline">
+        <a href="{{@root.adminBase}}/categories/brands/{{BrandID}}/edit">Sửa</a>
+        <form method="POST" action="{{@root.adminBase}}/categories/brands/{{BrandID}}?_method=DELETE" onsubmit="return confirm('Ẩn thương hiệu này?')">
+          <button class="link danger" type="submit">Ẩn</button>
+        </form>
+      </span></div>
+    {{else}}<p>Chưa có thương hiệu.</p>{{/each}}
+  </section>
+</div>

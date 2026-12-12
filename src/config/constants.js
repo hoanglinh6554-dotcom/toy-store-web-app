@@ -1,0 +1,13 @@
+module.exports = {
+  SHIPPING_FEE: 30000,
+  FREE_SHIPPING_THRESHOLD: 500000,
+  MAX_QTY_PER_LINE: 99,
+  MAX_CART_LINES: 50,
+  PAYMENT_METHODS: ['cod', 'bank_transfer'],
+  REGISTER_LIMIT_PER_HOUR: 5,
+  ORDER_LIMIT_PER_HOUR: 10,
+  ADMIN_TOKEN_TTL_SECONDS: 8 * 3600,
+  RETURN_WINDOW_DAYS: 7,
+  ORDER_STATUSES: ['pending', 'confirmed', 'shipping', 'completed', 'cancelled'],
+  ADMIN_ORDER_LIST_LIMIT: 200,
+};

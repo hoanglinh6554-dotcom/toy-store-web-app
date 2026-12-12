@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Đăng nhập quản trị</title><link rel="stylesheet" href="/shared/style.css"></head>
+<body class="adm"><header id="nav"><a class="brand" href="/admin/login.html">🧸 Toy Shop Admin</a></header><main id="main"></main><div id="toast"></div>
+<script src="/shared/app.js"></script><script src="/admin/admin.js"></script>
+<script>const u = h('input', { required: true, autocomplete: 'username' }), p = h('input', { type: 'password', required: true, autocomplete: 'current-password' });
+const msg = h('p', { class: 'err' });
+const f = h('form', { class: 'panel narrow' }, h('h2', {}, 'Đăng nhập quản trị'), h('label', {}, 'Tên đăng nhập', u), h('label', {}, 'Mật khẩu', p), msg,
+  h('button', { class: 'btn primary', type: 'submit' }, 'Đăng nhập'),
+  h('p', { class: 'hint' }, 'Dành cho quản trị viên và nhân viên. Khách hàng đăng nhập tại cửa hàng.'));
+f.addEventListener('submit', async (e) => {
+  e.preventDefault(); msg.textContent = '';
+  try {
+    const r = await aapi('POST', '/api/auth/login', { username: u.value.trim(), password: p.value, portal: 'admin' }, { noRedirect: true });
+    adminAuth.save(r.token, r.user); location.href = '/admin/orders.html';
+  } catch (err) { msg.textContent = err.status === 429 ? 'Đăng nhập sai quá nhiều lần. Vui lòng thử lại sau 15 phút.' : err.message; }
+});
+$('#main').replaceChildren(f);
+</script></body></html>

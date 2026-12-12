@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Thanh toán</title><link rel="stylesheet" href="/shared/style.css"></head>
+<body><header id="nav"></header><main id="main"></main><div id="toast"></div>
+<script src="/shared/app.js"></script>
+<script>boot(async (user) => {
+  if (!user) { location.href = '/customer/login.html?next=' + encodeURIComponent(location.pathname + location.search); return; }
+  await safe(async () => {
+    const q = new URLSearchParams(location.search); const buy = q.get('buy');
+    const items = buy ? [{ productId: Number(buy), quantity: Number(q.get('qty')) || 1 }] : undefined;
+    let quote = await api('POST', '/api/shop/quote', { items });
+    if (!quote.lines.length) { location.href = '/customer/cart.html'; return; }
+
+    const fields = [['full_name', 'Họ tên'], ['phone', 'Số điện thoại'], ['province', 'Tỉnh/Thành'], ['district', 'Quận/Huyện'], ['ward', 'Phường/Xã'], ['address', 'Địa chỉ cụ thể']];
+    const inputs = {};
+    const promotion = h('input', { name: 'promotion', maxlength: 50, autocomplete: 'off' });
+    const points = h('input', { name: 'points', type: 'number', min: 0, max: 2147483647, step: 1, value: 0 });
+    const readOffer = () => ({ promotionCode: promotion.value.trim(), redeemPoints: Number(points.value) });
+    let quotedOffer = JSON.stringify(readOffer());
+    const apply = h('button', { class: 'btn', type: 'button' }, 'Xem giá sau ưu đãi');
+    const submit = h('button', { class: 'btn orange', type: 'submit' }, 'Xác nhận đặt hàng');
+    const form = h('form', { class: 'panel' }, h('h2', {}, 'Thông tin nhận hàng'),
+      ...fields.map(([k, l]) => { inputs[k] = h('input', { name: k, required: true, ...(k === 'phone' ? { inputmode: 'numeric', pattern: '[0-9]{9,11}' } : {}) }); return h('label', {}, l, inputs[k]); }),
+      h('h2', {}, 'Phương thức thanh toán'),
+      h('label', { class: 'inline' }, h('input', { type: 'radio', name: 'pm', value: 'cod', checked: true }), 'Thanh toán khi nhận hàng (COD)'),
+      h('label', { class: 'inline' }, h('input', { type: 'radio', name: 'pm', value: 'bank_transfer' }), 'Chuyển khoản ngân hàng'),
+      quote.benefits ? h('fieldset', {}, h('legend', {}, 'Ưu đãi'),
+        h('label', {}, 'Mã khuyến mãi', promotion), h('label', {}, 'Điểm muốn dùng', points), apply) : null,
+      submit);
+    const summary = h('div', { class: 'panel' });
+    const renderSummary = () => summary.replaceChildren(h('h2', {}, 'Tóm tắt đơn hàng'),
+      ...quote.lines.map((l) => h('div', {}, `${l.product_name} × ${l.quantity} — ${money(l.unit_price * l.quantity)}`)),
+      h('hr'), h('div', {}, 'Tạm tính: ' + money(quote.subtotal)),
+      h('div', {}, 'Phí vận chuyển: ' + (quote.shipping_fee ? money(quote.shipping_fee) : 'Miễn phí')),
+      ...(quote.benefits?.promotionDiscount ? [h('div', {}, 'Khuyến mãi: −' + money(quote.benefits.promotionDiscount))] : []),
+      ...(quote.benefits?.redeemPoints ? [h('div', {}, 'Dùng ' + quote.benefits.redeemPoints + ' điểm: −' + money(quote.benefits.redeemDiscount))] : []),
+      h('div', { class: 'sum' }, 'Thành tiền: ' + money(quote.total)));
+    const refreshQuote = async (offer) => {
+      quote = await api('POST', '/api/shop/quote', { items, ...offer });
+      quotedOffer = JSON.stringify(offer);
+      renderSummary();
+    };
+    renderSummary();
+    apply.addEventListener('click', () => safe(async () => {
+      if (!points.reportValidity() || submit.disabled) return;
+      submit.disabled = apply.disabled = true;
+      try { await refreshQuote(readOffer()); } finally { submit.disabled = apply.disabled = false; }
+    }));
+    $('#main').replaceChildren(h('div', { class: 'two' }, form, summary));
+
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      safe(async () => {
+        if (submit.disabled) return;
+        const offer = readOffer();
+        submit.disabled = apply.disabled = true;
+        try {
+          if (quote.benefits && JSON.stringify(offer) !== quotedOffer) {
+            await refreshQuote(offer);
+            toast('Kiểm tra thành tiền mới rồi xác nhận đặt hàng.');
+            return;
+          }
+          const shipping = Object.fromEntries(fields.map(([k]) => [k, inputs[k].value.trim()]));
+          const pm = form.querySelector('input[name=pm]:checked').value;
+          const r = await api('POST', '/api/shop/orders', { shipping, paymentMethod: pm, items, ...(quote.benefits && offer) });
+          if (!buy) setCartBadgeCount(0);
+          const p = r.payment;
+          $('#main').replaceChildren(h('div', { class: 'panel' }, h('h2', {}, 'Đặt hàng thành công!'),
+            h('p', {}, 'Mã đơn: ' + r.code), h('p', {}, 'Thành tiền: ' + money(r.total)),
+            p.type === 'cod' ? h('p', {}, p.message) : h('div', {},
+              h('p', {}, 'Ngân hàng: ' + p.bank), h('p', {}, 'Số tài khoản: ' + p.account), h('p', {}, 'Chủ tài khoản: ' + p.holder),
+              h('p', {}, 'Số tiền: ' + money(p.amount)), h('p', {}, 'Nội dung chuyển khoản: ' + p.content)),
+            h('a', { href: '/customer/my-orders.html' }, 'Xem đơn của tôi')));
+        } finally { submit.disabled = apply.disabled = false; }
+      });
+    });
+  });
+});
+</script>
+</body></html>

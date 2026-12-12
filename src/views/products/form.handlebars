@@ -1,0 +1,36 @@
+<h1>{{title}}</h1>
+{{#if errors}}
+  <div class="alert"><strong>Vui lòng kiểm tra:</strong><ul>{{#each errors}}<li>{{this}}</li>{{/each}}</ul></div>
+{{/if}}
+<form class="panel form-grid" method="POST" action="{{formAction}}" enctype="multipart/form-data">
+  <label>Tên sản phẩm *
+    <input name="productName" required maxlength="200" value="{{product.productName}}">
+  </label>
+  <label>Danh mục *
+    <select name="categoryId" required><option value="">Chọn danh mục</option>
+      {{#each categories}}<option value="{{CategoryID}}" {{#if (eq ../product.categoryId CategoryID)}}selected{{/if}}>{{CategoryName}}</option>{{/each}}
+    </select>
+  </label>
+  <label>Thương hiệu *
+    <select name="brandId" required><option value="">Chọn thương hiệu</option>
+      {{#each brands}}<option value="{{BrandID}}" {{#if (eq ../product.brandId BrandID)}}selected{{/if}}>{{BrandName}}</option>{{/each}}
+    </select>
+  </label>
+  <label>Độ tuổi phù hợp
+    <input name="suitableAge" placeholder="Ví dụ: 3+" value="{{product.suitableAge}}">
+  </label>
+  <label>Giá (VNĐ) *
+    <input name="price" type="number" min="0" step="1000" required value="{{product.price}}">
+  </label>
+  <label>Số lượng tồn kho *
+    <input name="stockQuantity" type="number" min="0" step="1" required value="{{product.stockQuantity}}">
+  </label>
+  <label class="full">Mô tả
+    <textarea name="description" rows="4">{{product.description}}</textarea>
+  </label>
+  {{#if product.imageUrl}}<div class="full"><p>Ảnh hiện tại:</p><img src="{{product.imageUrl}}" alt="Ảnh sản phẩm" style="max-width:160px;max-height:120px;object-fit:contain"></div>{{/if}}
+  <label class="full">Ảnh sản phẩm (JPG/PNG/WEBP, tối đa 3MB)
+    <input name="image" type="file" accept="image/jpeg,image/png,image/webp">
+  </label>
+  <div class="full actions"><button type="submit">Lưu</button><a class="button secondary" href="{{@root.adminBase}}/products">Quay lại</a></div>
+</form>

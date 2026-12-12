@@ -1,0 +1,35 @@
+<div class="page-heading">
+  <div><h1>Báo cáo & thống kê</h1><p>Doanh thu chỉ tính đơn hàng đã hoàn thành.</p></div>
+  <a class="button" href="{{@root.adminBase}}/reports/revenue.csv?from={{filters.from}}&to={{filters.to}}">Xuất CSV</a>
+</div>
+<section class="panel report-filter">
+  <form method="GET" action="{{@root.adminBase}}/reports" class="filter-form">
+    <label>Từ ngày <input type="date" name="from" value="{{filters.from}}"></label>
+    <label>Đến ngày <input type="date" name="to" value="{{filters.to}}"></label>
+    <label>Ngưỡng tồn thấp <input type="number" name="threshold" min="0" value="{{filters.threshold}}"></label>
+    <button class="button" type="submit">Lọc báo cáo</button>
+    <a class="button secondary" href="{{@root.adminBase}}/reports">Xóa lọc</a>
+  </form>
+</section>
+<div class="stats">
+  <div class="stat"><span>Doanh thu theo bộ lọc</span><strong>{{currency summary.TotalRevenue}}</strong></div>
+  <div class="stat"><span>Đơn hoàn thành</span><strong>{{summary.CompletedOrderCount}}</strong></div>
+  <div class="stat"><span>Tổng sản phẩm đang bán</span><strong>{{summary.ProductCount}}</strong></div>
+  <div class="stat"><span>Sản phẩm tồn thấp</span><strong>{{summary.LowStockCount}}</strong></div>
+</div>
+<div class="two-col">
+  <section class="panel"><h2>Doanh thu theo ngày</h2><div class="report-bars">
+  {{#each daily}}<div class="bar-row"><span class="bar-label">{{ReportDate}}</span><div class="bar-track"><div class="bar" style="width:{{BarWidth}}%"></div></div><strong>{{currency Revenue}}</strong></div>{{else}}<p class="muted">Không có dữ liệu trong khoảng ngày này.</p>{{/each}}
+  </div></section>
+  <section class="panel"><h2>Doanh thu theo tháng</h2><div class="report-bars">
+  {{#each monthly}}<div class="bar-row"><span class="bar-label">{{ReportMonth}}/{{ReportYear}}</span><div class="bar-track"><div class="bar" style="width:{{BarWidth}}%"></div></div><strong>{{currency Revenue}}</strong></div>{{else}}<p class="muted">Không có dữ liệu trong khoảng ngày này.</p>{{/each}}
+  </div></section>
+</div>
+<div class="two-col">
+  <section class="panel"><h2>Top 10 sản phẩm bán chạy</h2><table><thead><tr><th>Sản phẩm</th><th>Đã bán</th><th>Doanh thu</th></tr></thead><tbody>
+  {{#each best}}<tr><td>{{ProductName}}</td><td>{{SoldQuantity}}</td><td>{{currency Revenue}}</td></tr>{{else}}<tr><td colspan="3">Chưa có dữ liệu.</td></tr>{{/each}}
+  </tbody></table></section>
+  <section class="panel"><h2>Sản phẩm tồn kho thấp</h2><p class="muted">Cảnh báo khi số lượng tồn ≤ {{filters.threshold}}.</p><table><thead><tr><th>Sản phẩm</th><th>Còn lại</th></tr></thead><tbody>
+  {{#each low}}<tr><td>{{ProductName}}</td><td class="danger-text">{{StockQuantity}}</td></tr>{{else}}<tr><td colspan="2">Không có sản phẩm tồn thấp.</td></tr>{{/each}}
+  </tbody></table></section>
+</div>

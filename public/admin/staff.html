@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Nhân viên</title><link rel="stylesheet" href="/shared/style.css"><link rel="stylesheet" href="/admin/shell.css"></head>
+<body class="admin-shell"><header id="nav"></header><main id="main"></main><div id="toast"></div>
+<script src="/shared/app.js"></script><script src="/admin/admin.js"></script>
+<script>const box = h('div'), formBox = h('div', { class: 'mt' });
+let me;
+
+async function load() {
+  const { users } = await aapi('GET', '/api/users');
+  const sorted = [
+    ...users.filter((u) => u.id === me.id),
+    ...users.filter((u) => u.id !== me.id),
+  ];
+  box.replaceChildren(h('div', { class: 'table-wrap' }, h('table', {},
+    h('thead', {}, h('tr', {}, ...['Tên đăng nhập', 'Họ tên', 'SĐT', 'Vai trò', 'Thao tác'].map((x) => h('th', {}, x)))),
+    h('tbody', {}, sorted.map((u) => {
+      const isAdmin = u.id === me.id;
+      return h('tr', {},
+        h('td', {}, u.username),
+        h('td', {}, u.full_name),
+        h('td', {}, u.phone || ''),
+        h('td', {}, h('span', { class: 'badge ' + (isAdmin ? 'confirmed' : 'completed') }, isAdmin ? 'Admin' : 'Nhân viên')),
+        h('td', {}, isAdmin ? null : h('button', { class: 'btn danger', onclick: () => safe(async () => {
+          if (!confirm(`Xóa nhân viên ${u.username}?`)) return;
+          await aapi('DELETE', `/api/users/${u.id}`);
+          toast('Đã xóa nhân viên');
+          await load();
+        }) }, 'Xóa')));
+    })))));
+}
+
+function createForm() {
+  const un = h('input', { required: true, autocomplete: 'off' }), fn = h('input', { required: true }), pw = h('input', { type: 'password', required: true, autocomplete: 'new-password' }), ph = h('input', { inputmode: 'numeric' });
+  const f = h('form', { class: 'panel narrow' }, h('h3', {}, 'Tạo tài khoản nhân viên'),
+    h('label', {}, 'Tên đăng nhập (3-30 ký tự: chữ, số, . _)', un), h('label', {}, 'Họ tên', fn),
+    h('label', {}, 'Mật khẩu (tối thiểu 8 ký tự, có chữ và số)', pw), h('label', {}, 'SĐT (không bắt buộc)', ph),
+    h('div', { class: 'row' }, h('button', { class: 'btn primary', type: 'submit' }, 'Tạo'), h('button', { class: 'btn', type: 'button', onclick: () => formBox.replaceChildren() }, 'Đóng')));
+  f.addEventListener('submit', (e) => { e.preventDefault(); safe(async () => {
+    await aapi('POST', '/api/users', { username: un.value.trim(), full_name: fn.value, password: pw.value, phone: ph.value });
+    toast('Đã tạo nhân viên'); formBox.replaceChildren(); await load();
+  }); });
+  formBox.replaceChildren(f);
+}
+
+bootAdmin(async (user) => {
+  me = user;
+  $('#main').replaceChildren(
+    h('h2', {}, 'Quản lý nhân viên'),
+    h('div', { class: 'toolbar' }, h('button', { class: 'btn primary', onclick: createForm }, '+ Thêm nhân viên')),
+    box, formBox);
+  await safe(load);
+});
+</script></body></html>

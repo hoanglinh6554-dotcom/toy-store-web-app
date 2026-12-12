@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{title}} | Toy Shop Admin</title>
+  <link rel="stylesheet" href="/css/style.css">
+  <link rel="stylesheet" href="/admin/shell.css">
+  <style>
+    #toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: #333; color: #fff; padding: 10px 16px; border-radius: 8px; display: none; }
+  </style>
+</head>
+<body class="admin-shell">
+  <header id="nav"></header>
+  <script src="/shared/app.js"></script>
+  <script src="/admin/admin.js"></script>
+  <script>adminNav();</script>
+  <main>{{{body}}}</main>
+  <div id="toast" role="status"></div>
+</body>
+</html>
+

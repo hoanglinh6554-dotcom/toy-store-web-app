@@ -1,0 +1,17 @@
+<a href="{{@root.adminBase}}/operations">Quản lý kho và khách hàng</a>
+<h1>Sản phẩm sắp hết hàng</h1>
+<form method="get" action="{{@root.adminBase}}/operations/inventory" class="filter">
+  <label for="stock-threshold">Ngưỡng tồn kho</label>
+  <input id="stock-threshold" type="number" min="0" name="threshold" value="{{threshold}}">
+  <button>Lọc</button>
+</form>
+<table>
+  <thead><tr><th>Sản phẩm</th><th>Số lượng tồn kho</th></tr></thead>
+  <tbody>
+    {{#each rows}}
+      <tr><td>{{ProductName}}</td><td>{{StockQuantity}}</td></tr>
+    {{else}}
+      <tr><td colspan="2" class="empty">Không có sản phẩm nào ở mức tồn kho này.</td></tr>
+    {{/each}}
+  </tbody>
+</table>

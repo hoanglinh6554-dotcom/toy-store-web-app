@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Đơn hàng</title><link rel="stylesheet" href="/shared/style.css"><link rel="stylesheet" href="/admin/shell.css"></head>
+<body class="admin-shell"><header id="nav"></header><main id="main"></main><div id="toast"></div>
+<script src="/shared/app.js"></script><script src="/admin/admin.js"></script>
+<script>const badge = (s) => h('span', { class: 'badge ' + s }, ORDER_STATUS[s] || s);
+const list = h('div'), detail = h('div', { class: 'mt' });
+const filter = h('select', { onchange: () => safe(loadList) }, h('option', { value: '' }, 'Tất cả trạng thái'),
+  ...Object.entries(ORDER_STATUS).map(([v, t]) => h('option', { value: v }, t)));
+
+async function loadList() {
+  const q = filter.value ? '?status=' + encodeURIComponent(filter.value) : '';
+  const { orders } = await aapi('GET', '/api/admin/orders' + q);
+  if (!orders.length) { list.replaceChildren(h('p', {}, 'Không có đơn hàng nào.')); return; }
+  list.replaceChildren(h('div', { class: 'table-wrap' }, h('table', {},
+    h('thead', {}, h('tr', {}, ...['Mã đơn', 'Ngày', 'Khách', 'Người nhận', 'Tổng tiền', 'Thanh toán', 'Trạng thái'].map((x) => h('th', {}, x)))),
+    h('tbody', {}, orders.map((o) => h('tr', { class: 'clickable', onclick: () => safe(() => openOrder(o.id)) },
+      h('td', {}, o.code), h('td', {}, fmtDate(o.created_at)), h('td', {}, o.customer_username), h('td', {}, `${o.receiver_name} - ${o.phone}`),
+      h('td', {}, money(o.total)),
+      h('td', {}, o.payment_method === 'cod' ? 'COD' : 'CK', ' · ', o.payment_status === 'paid' ? 'đã thu' : 'chưa thu',
+        o.refund_status === 'required' ? h('div', {}, h('span', { class: 'badge warn' }, 'Cần hoàn tiền')) : null),
+      h('td', {}, badge(o.status))))))));
+}
+
+const act = (id, fn) => safe(async () => { await fn(); toast('Đã cập nhật'); await Promise.all([loadList(), openOrder(id)]); });
+const setStatus = (id, status, note) => aapi('PATCH', `/api/admin/orders/${id}/status`, { status, note });
+
+async function openOrder(id) {
+  const { order: o, items, events, returns, can_return } = await aapi('GET', '/api/admin/orders/' + id);
+  const active = ['pending', 'confirmed', 'shipping'].includes(o.status);
+  const needPay = o.payment_method === 'bank_transfer' && o.payment_status !== 'paid';
+  const btns = [];
+  if (o.status === 'pending') btns.push(h('button', { class: 'btn primary', onclick: () => act(id, () => setStatus(id, 'confirmed')) }, 'Xác nhận đơn (trừ kho)'));
+  if (o.status === 'confirmed') btns.push(h('button', { class: 'btn primary', disabled: needPay, title: needPay ? 'Cần xác nhận đã nhận tiền trước' : '', onclick: () => act(id, () => setStatus(id, 'shipping')) }, 'Giao hàng'));
+  if (o.status === 'shipping') btns.push(h('button', { class: 'btn primary', onclick: () => act(id, () => setStatus(id, 'completed')) }, 'Hoàn thành'));
+  if (active && needPay) btns.push(h('button', { class: 'btn orange', onclick: () => act(id, () => aapi('PATCH', `/api/admin/orders/${id}/confirm-payment`)) }, 'Xác nhận đã nhận tiền'));
+  if (active) btns.push(h('button', { class: 'btn danger', onclick: () => {
+    const note = prompt('Lý do hủy đơn (có thể bỏ trống):'); if (note === null) return;
+    act(id, () => setStatus(id, 'cancelled', note));
+  } }, 'Hủy đơn'));
+
+  const retBox = h('div');
+  if (o.status === 'completed') {
+    if (!can_return) retBox.append(h('p', { class: 'hint' }, 'Đã quá hạn đổi trả 7 ngày kể từ khi hoàn thành.'));
+    else retBox.append(returnForm(id, items));
+  }
+  detail.replaceChildren(h('div', { class: 'panel' },
+    h('h3', {}, 'Đơn ', o.code, ' ', badge(o.status)),
+    h('p', {}, 'Khách: ', `${o.customer_name} (${o.customer_username})`),
+    h('p', {}, 'Nhận hàng: ', `${o.receiver_name}, ${o.phone}, ${o.address}, ${o.ward}, ${o.district}, ${o.province}`),
+    h('p', {}, 'Thanh toán: ', PAY_METHOD[o.payment_method], ' - ', o.payment_status === 'paid' ? 'Đã thu tiền' : 'Chưa thu tiền'),
+    o.refund_status === 'required' ? h('p', { class: 'err' }, '⚠ ', o.refund_note || 'Cần hoàn tiền cho khách') : null,
+    h('div', { class: 'table-wrap' }, h('table', {}, h('thead', {}, h('tr', {}, ...['Sản phẩm', 'Đơn giá', 'SL', 'Đã trả'].map((x) => h('th', {}, x)))),
+      h('tbody', {}, items.map((i) => h('tr', {}, h('td', {}, i.product_name), h('td', {}, money(i.unit_price)), h('td', {}, i.quantity), h('td', {}, i.returned)))))),
+    h('p', { class: 'sum' }, `Tạm tính ${money(o.subtotal)} + ship ${money(o.shipping_fee)} = ${money(o.total)}`),
+    h('div', { class: 'row' }, ...btns), retBox,
+    returns.length ? h('div', { class: 'mt' }, h('h4', {}, 'Phiếu đổi trả'), ...returns.map((r) => h('p', {}, `#${r.id} ${fmtDate(r.created_at)}: ${r.reason} - hoàn ${money(r.refund_amount)} - ${r.restock ? 'đã nhập lại kho' : 'không nhập kho'}`))) : null,
+    h('div', { class: 'mt' }, h('h4', {}, 'Nhật ký xử lý'), ...(events.length ? events.map((e) => h('p', { class: 'hint' }, `${fmtDate(e.created_at)} · ${e.event_type}${e.to_status ? ' → ' + (ORDER_STATUS[e.to_status] || e.to_status) : ''}${e.note ? ' · ' + e.note : ''}`)) : [h('p', { class: 'hint' }, 'Chưa có thao tác.')]))));
+  detail.scrollIntoView({ behavior: 'smooth' });
+}
+
+function returnForm(id, items) {
+  const rows = items.map((i) => ({ i, chk: h('input', { type: 'checkbox' }), qty: h('input', { type: 'number', min: 1, max: i.quantity - i.returned, value: 1 }) })).filter((r) => r.i.quantity - r.i.returned > 0);
+  if (!rows.length) return h('p', { class: 'hint' }, 'Đã trả hết sản phẩm của đơn này.');
+  const why = h('input', { placeholder: 'Lý do đổi trả (bắt buộc)', maxlength: 255 });
+  const restock = h('input', { type: 'checkbox', checked: true });
+  const refund = h('input', { type: 'number', min: 0, placeholder: 'Để trống để hệ thống tính tiền hoàn' });
+  const go = () => safe(async () => {
+    const sel = rows.filter((r) => r.chk.checked).map((r) => ({ orderItemId: r.i.id, quantity: Number(r.qty.value) }));
+    if (!sel.length) { toast('Chưa chọn sản phẩm cần trả'); return; }
+    const body = { items: sel, reason: why.value, restock: restock.checked };
+    if (refund.value !== '') body.refund_amount = Number(refund.value);
+    const r = await aapi('POST', `/api/admin/orders/${id}/returns`, body);
+    toast('Đã tạo phiếu trả, hoàn ' + money(r.refund_amount)); await openOrder(id);
+  });
+  return h('div', { class: 'panel mt' }, h('h4', {}, 'Tạo phiếu đổi trả (trong 7 ngày)'),
+    ...rows.map((r) => h('div', { class: 'row' }, h('label', { class: 'inline' }, r.chk, `${r.i.product_name} (còn trả được ${r.i.quantity - r.i.returned})`), r.qty)),
+    h('label', {}, 'Lý do', why), h('label', { class: 'inline' }, restock, 'Nhập lại kho'), h('label', {}, 'Số tiền hoàn (₫)', refund),
+    h('button', { class: 'btn primary', onclick: go }, 'Tạo phiếu trả'));
+}
+
+bootAdmin(async () => {
+  $('#main').replaceChildren(h('h2', {}, 'Xử lý đơn hàng online'), h('div', { class: 'toolbar' }, h('span', {}, 'Lọc:'), filter,
+    h('button', { class: 'btn', onclick: () => safe(loadList) }, 'Làm mới')), list, detail);
+  await safe(loadList);
+});
+</script></body></html>

@@ -1,0 +1,62 @@
+html { scrollbar-gutter: stable; }
+
+body.admin-shell {
+  margin: 0;
+  background: #f4f6f8;
+  color: #263238;
+  font-family: system-ui, sans-serif;
+}
+
+.admin-shell > #nav {
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 20px;
+  padding: 12px 20px;
+  background: #1f2937;
+  box-shadow: 0 1px 4px #0002;
+}
+
+.admin-shell #nav nav,
+.admin-shell .admin-account {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+}
+
+.admin-shell .admin-account { margin-inline-start: auto; }
+
+.admin-shell #nav a {
+  color: #fff;
+  padding-block: 4px;
+  text-decoration: none;
+  white-space: nowrap;
+  border-bottom: 2px solid transparent;
+}
+
+.admin-shell #nav a:hover,
+.admin-shell #nav a[aria-current="page"] { border-bottom-color: #ffb86b; }
+.admin-shell #nav .brand { color: #ffb86b; font-size: 1.2rem; font-weight: 700; }
+
+.admin-shell .admin-account button {
+  padding: 6px 10px;
+  border: 1px solid #ccc;
+  border-radius: 6px;
+  background: #fff;
+  color: #222;
+  cursor: pointer;
+  font: inherit;
+}
+
+.admin-shell > main {
+  width: min(1180px, 92%);
+  max-width: none;
+  margin: 24px auto;
+  padding: 0;
+}
+
+.admin-shell > main > :first-child { margin-top: 0; }

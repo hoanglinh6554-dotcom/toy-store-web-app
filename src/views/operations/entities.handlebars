@@ -1,0 +1,110 @@
+
+<a href="{{@root.adminBase}}/operations">Quản lý kho và khách hàng</a>
+
+<h1>{{title}}</h1>
+
+<form method="get">
+    <input name="q" aria-label="{{searchHint}}" placeholder="{{searchHint}}" value="{{q}}">
+    <button>Tìm kiếm</button>
+</form>
+
+<h2>{{addTitle}}</h2>
+
+<form method="post" action="{{@root.adminBase}}/operations/{{kind}}">
+    <input type="hidden" name="CreateRequestKey" value="{{createRequestKey}}">
+    {{#each fields}}
+        <label>
+            {{label}}
+            {{#if options}}
+                <select name="{{name}}" required>
+                    <option value="">Chọn hình thức giảm giá</option>
+                    {{#each options}}<option value="{{value}}">{{label}}</option>{{/each}}
+                </select>
+            {{else}}
+                <input name="{{name}}">
+            {{/if}}
+        </label>
+    {{/each}}
+
+    <button type="submit">Lưu</button>
+</form>
+
+{{#if (eq kind "promotions")}}
+    <p>
+        Nhập mức giảm theo phần trăm hoặc theo số tiền tính bằng đồng.
+        Nhập thời điểm bắt đầu và kết thúc theo giờ UTC, ví dụ 2026-12-01T00:00:00Z.
+    </p>
+{{/if}}
+
+<h2>Danh sách</h2>
+
+{{#each rows}}
+    <section>
+        <p>
+            Mã {{id}} | Trạng thái: {{#if active}}Đang hoạt động{{else}}Đã ngừng hoạt động{{/if}}
+
+            {{#if (eq ../kind "customers")}}
+                | Điểm tích lũy: {{points}}
+            {{/if}}
+        </p>
+
+        {{#if (eq ../kind "customers")}}
+            {{#if onlineUserId}}
+                <p>Đã liên kết với tài khoản mua hàng có mã {{onlineUserId}}</p>
+            {{else}}
+                <form method="post" action="{{@root.adminBase}}/operations/customers/{{id}}/link">
+                    <label>Mã tài khoản mua hàng đã xác minh
+                        <input name="UserID" type="number" min="1" required>
+                    </label>
+                    <button>Liên kết tài khoản</button>
+                </form>
+            {{/if}}
+        {{/if}}
+
+        <form method="post"
+              action="{{@root.adminBase}}/operations/{{../kind}}/{{id}}/update">
+
+            {{#each values}}
+                <label>
+                    {{label}}
+                    {{#if options}}
+                        <select name="{{name}}" required>
+                            {{#each options}}
+                                <option value="{{value}}" {{#if (eq value ../value)}}selected{{/if}}>{{label}}</option>
+                            {{/each}}
+                        </select>
+                    {{else}}
+                        <input name="{{name}}" value="{{value}}">
+                    {{/if}}
+                </label>
+            {{/each}}
+
+            <button>Cập nhật</button>
+        </form>
+
+        <form method="post"
+              action="{{@root.adminBase}}/operations/{{../kind}}/{{id}}/deactivate">
+
+            <button>Ngừng hoạt động</button>
+        </form>
+    </section>
+{{else}}
+    <p>Không tìm thấy kết quả.</p>
+{{/each}}
+
+<script>
+    const writeForms = document.querySelectorAll('form[method="post"]');
+    for (const form of writeForms) {
+        const button = form.querySelector('button');
+        form.addEventListener('submit', event => {
+            if (button.disabled) {
+                event.preventDefault();
+                return;
+            }
+            button.disabled = true;
+        });
+    }
+    window.addEventListener('pageshow', () => {
+        for (const form of writeForms) form.querySelector('button').disabled = false;
+    });
+</script>

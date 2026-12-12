@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Giỏ hàng</title><link rel="stylesheet" href="/shared/style.css"></head>
+<body><header id="nav"></header><main id="main"></main><div id="toast"></div>
+<script src="/shared/app.js"></script>
+<script>boot(async (user) => {
+  const m = $('#main');
+  async function draw() {
+    const items = await cartStore.load(user);
+    setCartBadgeCount(items.reduce((s, i) => s + i.quantity, 0));
+    if (!items.length) { m.replaceChildren(h('p', {}, 'Giỏ hàng trống.'), h('a', { href: '/customer/shop.html' }, 'Tiếp tục mua sắm')); return; }
+    const sub = items.reduce((s, i) => s + i.price * i.quantity, 0);
+    const rows = items.map((i) => h('tr', {},
+      h('td', {}, i.name), h('td', {}, money(i.price)),
+      h('td', {}, h('input', { type: 'number', min: 1, max: Math.min(99, i.stock), value: i.quantity,
+        onchange: (e) => safe(async () => { await cartStore.setQty(user, i.productId, Number(e.target.value)); }).then(() => safe(draw)) })),
+      h('td', {}, money(i.price * i.quantity)),
+      h('td', {}, h('button', { class: 'btn outline', onclick: () => safe(async () => { await cartStore.remove(user, i.productId); await draw(); }) }, 'Xóa'))));
+    m.replaceChildren(
+      h('div', { class: 'table-wrap' }, h('table', {}, h('thead', {}, h('tr', {}, ...['Sản phẩm', 'Giá', 'Số lượng', 'Thành tiền', ''].map((x) => h('th', {}, x)))), h('tbody', {}, rows))),
+      h('div', { class: 'sum' }, 'Tạm tính: ' + money(sub)),
+      h('div', { class: 'row', style: 'justify-content:flex-end' },
+        h('button', { class: 'btn outline', onclick: () => safe(async () => { await cartStore.clear(user); await draw(); }) }, 'Xóa cả giỏ'),
+        h('button', { class: 'btn orange', onclick: () => { const d = '/customer/checkout.html'; location.href = user ? d : '/customer/login.html?next=' + encodeURIComponent(d); } }, 'Thanh toán')));
+  }
+  await safe(draw);
+});
+</script>
+</body></html>

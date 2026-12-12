@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Đơn của tôi</title><link rel="stylesheet" href="/shared/style.css"></head>
+<body><header id="nav"></header><main id="main"></main><div id="toast"></div>
+<script src="/shared/app.js"></script>
+<script>const STATUS = { pending: 'Chờ xác nhận', confirmed: 'Đã xác nhận', shipping: 'Đang giao', completed: 'Hoàn thành', cancelled: 'Đã hủy' };
+const PAY = { paid: 'Đã thanh toán', unpaid: 'Chưa thanh toán' };
+const badge = (s) => h('span', { class: 'badge ' + s }, STATUS[s] || s);
+const detail = h('div', { class: 'mt' });
+
+async function openOrder(id) {
+  const { order: o } = await api('GET', '/api/shop/my-orders/' + id);
+  detail.replaceChildren(h('div', { class: 'panel' },
+    h('h3', {}, 'Chi tiết đơn ', o.code, ' ', badge(o.status)),
+    h('p', {}, 'Ngày đặt: ', new Date(o.created_at).toLocaleString('vi-VN')),
+    h('p', {}, 'Người nhận: ', `${o.receiver_name} (${o.phone})`),
+    h('p', {}, 'Địa chỉ nhận: ', `${o.address}, ${o.ward}, ${o.district}, ${o.province}`),
+    h('p', {}, 'Thanh toán: ', o.payment_method === 'cod' ? 'COD (thanh toán khi nhận)' : 'Chuyển khoản',
+      o.payment_status ? ' · ' + (PAY[o.payment_status] || o.payment_status) : ''),
+    h('div', { class: 'table-wrap' }, h('table', {},
+      h('thead', {}, h('tr', {}, ...['Sản phẩm', 'Đơn giá', 'SL', 'Thành tiền'].map((x) => h('th', {}, x)))),
+      h('tbody', {}, o.items.map((i) => h('tr', {},
+        h('td', {}, i.name), h('td', {}, money(i.price)), h('td', {}, i.quantity), h('td', {}, money(i.price * i.quantity))))))),
+    h('p', { class: 'sum' }, `Tạm tính ${money(o.subtotal)} + ship ${o.shipping_fee ? money(o.shipping_fee) : 'Miễn phí'} = ${money(o.total)}`)));
+  detail.scrollIntoView({ behavior: 'smooth' });
+}
+
+boot(async (user) => {
+  if (!user) { location.href = '/customer/login.html?next=' + encodeURIComponent('/customer/my-orders.html'); return; }
+  await safe(async () => {
+    const { orders } = await api('GET', '/api/shop/my-orders');
+    if (!orders.length) { $('#main').replaceChildren(h('p', {}, 'Bạn chưa có đơn hàng nào.')); return; }
+    const rows = orders.map((o) => h('tr', { class: 'clickable', onclick: () => safe(() => openOrder(o.id)) },
+      h('td', {}, o.code), h('td', {}, new Date(o.created_at).toLocaleDateString('vi-VN')), h('td', {}, money(o.total)),
+      h('td', {}, o.payment_method === 'cod' ? 'COD' : 'Chuyển khoản'),
+      h('td', {}, ...o.items.map((i) => h('div', {}, `${i.name} × ${i.quantity} (${money(i.price)})`))),
+      h('td', {}, `${o.receiver_name}, ${o.phone}, ${o.address}, ${o.ward}, ${o.district}, ${o.province}`),
+      h('td', {}, badge(o.status), o.payment_status ? h('div', {}, PAY[o.payment_status]) : null),
+      h('td', {}, h('button', { class: 'btn outline', onclick: (e) => { e.stopPropagation(); safe(() => openOrder(o.id)); } }, 'Chi tiết'))));
+    $('#main').replaceChildren(
+      h('div', { class: 'table-wrap' }, h('table', {},
+        h('thead', {}, h('tr', {}, ...['Mã đơn', 'Ngày', 'Tổng tiền', 'Phương thức', 'Sản phẩm', 'Địa chỉ nhận', 'Trạng thái', ''].map((x) => h('th', {}, x)))),
+        h('tbody', {}, rows))),
+      detail);
+  });
+});
+</script>
+</body></html>
